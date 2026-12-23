@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blender Learning Hub</title>
+<style>
+:root{--bg:#101713;--panel:#19231d;--panel2:#202d25;--text:#edf5ef;--muted:#a8b8ac;--green:#55c878;--line:#314238;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,Segoe UI,sans-serif}
+header{padding:24px max(20px,calc((100% - 1050px)/2));background:#17231b;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1,h2,h3,p{margin-top:0}h1{margin-bottom:4px;font-size:25px}h2{font-size:20px}h3{font-size:16px}
+small,.muted{color:var(--muted)}main{max-width:1050px;margin:28px auto;padding:0 18px}
+button{border:0;border-radius:9px;padding:10px 15px;background:var(--green);color:#092010;font-weight:700;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#612c30;color:white}button:disabled{opacity:.55;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:19px;margin-bottom:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+input,textarea{width:100%;background:#101913;border:1px solid var(--line);color:var(--text);padding:11px;border-radius:9px;font:inherit}
+textarea{min-height:120px;resize:vertical}
+.progress{height:11px;background:#34443a;border-radius:20px;overflow:hidden}.bar{height:100%;background:var(--green);width:0;transition:width .2s}
+.item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #2b392f}.item:last-child{border:0}
+.item input{width:auto;margin-top:5px;accent-color:var(--green)}
+.tag{font-size:12px;background:#25382b;color:#a9e9b8;padding:4px 8px;border-radius:20px}
+.note{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;white-space:pre-wrap}
+#app{display:none}.status{font-size:13px;color:var(--muted)}.status.error{color:var(--red)}.status.ok{color:var(--green)}
+a{color:#91dfa8}.hidden{display:none!important}
+footer{max-width:1050px;margin:30px auto;padding:0 18px 35px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🧊 Blender Learning Hub</h1><div class="muted">Ruang belajar 3D pribadi — progres tersimpan di cloud</div></div>
+  <div class="row"><span id="user-label" class="status">Belum login</span><button id="login-btn">Login dengan Google</button><button id="logout-btn" class="secondary hidden">Keluar</button></div>
+</header>
+<main>
+  <section id="welcome" class="card">
+    <h2>Selamat datang!</h2>
+    <p class="muted">Login menggunakan akun Google yang sudah diizinkan untuk membuka dashboard dan menyimpan progres belajar.</p>
+    <button id="login-btn-2">Login dengan Google</button>
+    <p id="auth-status" class="status" aria-live="polite">Menunggu login.</p>
+  </section>
+
+  <div id="app">
+    <section class="card">
+      <div class="row between"><div><h2>Progres belajar</h2><div class="muted">Checklist akan tersimpan otomatis ke akunmu.</div></div><span class="tag" id="progress-count">0 / 0 selesai</span></div>
+      <h2 id="progress-percent">0%</h2><div class="progress"><div id="progress-bar" class="bar"></div></div>
+      <p id="save-status" class="status" aria-live="polite">Memuat data...</p>
+    </section>
+
+    <section class="card">
+      <h2>Roadmap 16 minggu</h2>
+      <div id="roadmap" class="grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>Catatan belajar</h2>
+      <p class="muted">Catatan disimpan di Firestore dan dapat dibuka kembali saat login dari perangkat lain.</p>
+      <label for="note-title">Judul catatan</label><input id="note-title" placeholder="Contoh: Belajar Extrude dan Bevel">
+      <label for="note-body" style="display:block;margin-top:10px">Isi catatan</label><textarea id="note-body" placeholder="Tulis hal yang dipelajari, shortcut, kendala, atau ide latihan..."></textarea>
+      <div class="row" style="margin-top:10px"><button id="save-note">Simpan catatan</button><span id="note-status" class="status"></span></div>
+      <div id="notes-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Tantangan praktik</h2>
+      <div class="grid">
+        <div><h3>Level 1 — Pemula</h3><p>Buat meja sederhana, kursi, dan gelas menggunakan mesh dasar.</p></div>
+        <div><h3>Level 2 — Modeling</h3><p>Modelkan kamar sederhana dengan bevel, modifier, dan material.</p></div>
+        <div><h3>Level 3 — Sculpting</h3><p>Buat kepala karakter stylized menggunakan symmetry dan remesh.</p></div>
+        <div><h3>Level 4 — Animasi</h3><p>Buat animasi karakter sederhana berdurasi 5–10 detik.</p></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Pengaturan data</h2>
+      <p class="muted">Reset akan menghapus checklist dan semua catatan cloud milik akun ini. Tindakan ini tidak dapat dibatalkan.</p>
+      <button id="reset-btn" class="danger">Reset seluruh progres</button>
+      <span id="reset-status" class="status"></span>
+    </section>
+  </div>
+</main>
+<footer>Blender Learning Hub • Data pribadi disimpan di Firebase Cloud Firestore. Jangan bagikan akses akun Google atau konfigurasi rahasia.</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDIOtdImTKRJzZXr-9ZkVqgxxEbyRseKz4",
+  authDomain: "blender-learning-hub.firebaseapp.com",
+  projectId: "blender-learning-hub",
+  storageBucket: "blender-learning-hub.firebasestorage.app",
+  messagingSenderId: "648584564012",
+  appId: "1:648584564012:web:a041ff29c6e38021297089",
+  measurementId: "G-53F1D3SGQ2"
+};
+
+const ALLOWED_EMAIL = "wahyouofficiall@gmail.com";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+
+const lessons = [
+ ["Minggu 1–2 · Dasar Blender",["Mengenal interface dan workspace","Navigasi viewport: orbit, pan, zoom","Object Mode dan Edit Mode","Transform: Grab (G), Rotate (R), Scale (S)","Menyimpan file .blend dan mengatur kamera"]],
+ ["Minggu 3–5 · Modeling",["Mengenal vertex, edge, face","Extrude, Inset, Loop Cut, Bevel","Membuat objek dari mesh dasar","Memahami topology dan normals","Mencoba modifier Mirror, Subdivision, Solidify"]],
+ ["Minggu 6–8 · Sculpting",["Mengenal Sculpt Mode dan brush","Mengatur radius, strength, symmetry","Memahami Voxel Remesh dan Dyntopo","Membentuk kepala karakter sederhana","Mengevaluasi siluet dan proporsi"]],
+ ["Minggu 9–10 · Material & Render",["Mengenal Material Properties","Menggunakan Principled BSDF","Dasar UV Unwrapping","Mengatur lighting dan kamera","Render gambar final"]],
+ ["Minggu 11–14 · Rigging & Animasi",["Mengenal armature dan bone","Parenting dan weight painting","Membuat keyframe Location/Rotation/Scale","Menggunakan Dope Sheet dan Graph Editor","Membuat walk cycle sederhana"]],
+ ["Minggu 15–16 · Proyek Akhir",["Merancang karakter atau objek original","Menyelesaikan modeling dan material","Rigging atau menyiapkan animasi sederhana","Render hasil akhir","Menyimpan proyek dan membuat portfolio"]]
+];
+let uid = null, saveTimer = null, checked = {};
+const $ = id => document.getElementById(id);
+function setStatus(id,msg,kind=""){ $(id).textContent=msg; $(id).className="status "+kind; }
+function allLessonIds(){ return lessons.flatMap((g,gi)=>g[1].map((_,li)=>`${gi}-${li}`)); }
+function renderRoadmap(){
+  $("roadmap").innerHTML="";
+  lessons.forEach((g,gi)=>{
+    const card=document.createElement("div"); card.className="card"; card.style.margin="0";
+    const h=document.createElement("h3"); h.textContent=g[0]; card.append(h);
+    g[1].forEach((name,li)=>{
+      const id=`${gi}-${li}`, row=document.createElement("label"); row.className="item";
+      const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!checked[id];
+      cb.addEventListener("change",()=>{checked[id]=cb.checked; updateProgress(); scheduleSave();});
+      const span=document.createElement("span"); span.textContent=name;
+      row.append(cb,span); card.append(row);
+    });
+    $("roadmap").append(card);
+  });
+  updateProgress();
+}
+function updateProgress(){
+ const ids=allLessonIds(), done=ids.filter(id=>checked[id]).length, pct=Math.round(done/ids.length*100);
+ $("progress-count").textContent=`${done} / ${ids.length} selesai`;
+ $("progress-percent").textContent=pct+"%";
+ $("progress-bar").style.width=pct+"%";
+}
+function scheduleSave(){
+ clearTimeout(saveTimer); setStatus("save-status","Perubahan belum disimpan...");
+ saveTimer=setTimeout(async()=>{
+   if(!uid)return;
+   try{await setDoc(doc(db,"users",uid,"private","learning"),{checked,updatedAt:serverTimestamp()},{merge:true});setStatus("save-status","Tersimpan otomatis di cloud ✓","ok");}
+   catch(e){console.error(e);setStatus("save-status","Gagal menyimpan: "+e.message,"error");}
+ },700);
+}
+async function loadProgress(){
+ const ref=doc(db,"users",uid,"private","learning"), snap=await getDoc(ref);
+ checked=snap.exists()?(snap.data().checked||{}):{};
+ renderRoadmap(); setStatus("save-status","Progres berhasil dimuat dari cloud ✓","ok");
+ await loadNotes();
+}
+async function loadNotes(){
+ const list=$("notes-list"); list.innerHTML="";
+ const snap=await getDocs(collection(db,"users",uid,"notes"));
+ const notes=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+ if(!notes.length){list.innerHTML='<p class="muted">Belum ada catatan.</p>';return;}
+ notes.forEach(n=>{
+   const box=document.createElement("div");box.className="note";
+   const title=document.createElement("strong");title.textContent=n.title||"Tanpa judul";
+   const body=document.createElement("p");body.textContent=n.body||"";body.style.margin="8px 0";
+   const del=document.createElement("button");del.className="secondary";del.textContent="Hapus catatan";
+   del.addEventListener("click",async()=>{if(confirm("Hapus catatan ini?")){await deleteDoc(doc(db,"users",uid,"notes",n.id));await loadNotes();}});
+   box.append(title,body,del);list.append(box);
+ });
+}
+async function login(){
+ try{await signInWithPopup(auth,provider);}
+ catch(e){console.error(e);setStatus("auth-status","Login gagal: "+e.message,"error");}
+}
+$("login-btn").addEventListener("click",login);$("login-btn-2").addEventListener("click",login);
+$("logout-btn").addEventListener("click",()=>signOut(auth));
+$("save-note").addEventListener("click",async()=>{
+ const title=$("note-title").value.trim(), body=$("note-body").value.trim();
+ if(!title&&!body){setStatus("note-status","Isi judul atau catatan terlebih dahulu.","error");return;}
+ try{await addDoc(collection(db,"users",uid,"notes"),{title,body,createdAt:serverTimestamp()});$("note-title").value="";$("note-body").value="";setStatus("note-status","Catatan tersimpan ✓","ok");await loadNotes();}
+ catch(e){setStatus("note-status","Gagal menyimpan: "+e.message,"error");}
+});
+$("reset-btn").addEventListener("click",async()=>{
+ if(!confirm("Yakin reset SELURUH checklist dan catatan belajar di cloud? Tindakan ini tidak dapat dibatalkan."))return;
+ if(!confirm("Konfirmasi terakhir: semua catatan dan progres akun ini akan dihapus."))return;
+ try{
+  const snap=await getDocs(collection(db,"users",uid,"notes"));
+  await Promise.all(snap.docs.map(d=>deleteDoc(d.ref)));
+  await setDoc(doc(db,"users",uid,"private","learning"),{checked:{},updatedAt:serverTimestamp()});
+  checked={};renderRoadmap();await loadNotes();setStatus("reset-status","Semua progres dan catatan berhasil direset.","ok");
+ }catch(e){setStatus("reset-status","Reset gagal: "+e.message,"error");}
+});
+onAuthStateChanged(auth,async user=>{
+ if(!user){uid=null;$("welcome").classList.remove("hidden");$("app").style.display="none";$("login-btn").classList.remove("hidden");$("logout-btn").classList.add("hidden");$("user-label").textContent="Belum login";return;}
+ if((user.email||"").toLowerCase()!==ALLOWED_EMAIL){
+  await signOut(auth);setStatus("auth-status",`Akun ${user.email} tidak diizinkan. Gunakan ${ALLOWED_EMAIL}.`,"error");return;
+ }
+ uid=user.uid;$("welcome").classList.add("hidden");$("app").style.display="block";$("login-btn").classList.add("hidden");$("logout-btn").classList.remove("hidden");$("user-label").textContent=user.email;
+ try{await loadProgress();}catch(e){console.error(e);setStatus("save-status","Tidak dapat memuat data: "+e.message,"error");}
+});
+</script>
+</body>
+</html>
