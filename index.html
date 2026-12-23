@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blender Learning Hub — Belajar Blender Mandiri</title>
+<style>
+:root{--bg:#101510;--panel:#19221b;--panel2:#202c23;--text:#edf5ed;--muted:#aab8aa;--green:#8bd450;--line:#344238;--orange:#ffad66}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,Arial,sans-serif}
+header{padding:42px max(22px,calc((100% - 1120px)/2));background:linear-gradient(120deg,#1c3323,#172019 65%,#25351e);border-bottom:1px solid var(--line)}
+.eyebrow{color:var(--green);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;margin:12px 0}header p{max-width:700px;color:#d0ddd0}
+.wrap{max-width:1120px;margin:auto;padding:24px 20px 70px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:-8px}
+.stat,.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}.stat strong{font-size:25px;display:block;color:var(--green)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}nav a{color:var(--text);text-decoration:none;background:var(--panel2);padding:8px 13px;border-radius:999px;font-size:13px}
+h2{font-size:25px;margin:36px 0 8px}h3{margin:0 0 8px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.progress{height:10px;background:#344238;border-radius:20px;overflow:hidden;margin:10px 0}.progress span{height:100%;display:block;background:var(--green);width:0;transition:.2s}
+.phase{border-left:4px solid var(--green)}.tag{display:inline-block;color:var(--green);font-size:12px;font-weight:700;background:#263a29;padding:3px 9px;border-radius:20px;margin-bottom:8px}
+ul{padding-left:20px;margin:10px 0}li{margin:5px 0}.checklist label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #2d3a30;cursor:pointer}.checklist input{accent-color:var(--green);margin-top:5px;transform:scale(1.1)}.checklist label.done span{text-decoration:line-through;color:var(--muted)}
+button{background:var(--green);border:0;color:#152014;font-weight:700;padding:10px 14px;border-radius:10px;cursor:pointer}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.note-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.keep-button{background:#f5c542;color:#25200e}
+.auth-panel{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:22px 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.auth-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.status{font-size:13px;color:var(--muted)}
+.userline{display:flex;align-items:center;gap:10px}.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--panel2)}
+button:disabled{opacity:.55;cursor:not-allowed}
+select,input[type=text]{background:#101810;color:var(--text);border:1px solid var(--line);padding:10px;border-radius:9px}
+table{width:100%;border-collapse:collapse;margin-top:10px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--green)}
+.callout{border:1px solid #586d3f;background:#202c1b;padding:16px;border-radius:14px;margin:16px 0}
+footer{text-align:center;color:var(--muted);padding:28px;border-top:1px solid var(--line)}
+@media(max-width:720px){.stats,.grid,.three{grid-template-columns:1fr}.wrap{padding:18px 14px}.stat{padding:14px}header{padding:32px 20px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="eyebrow">Personal learning workspace</div>
+ <h1>Blender Learning Hub</h1>
+ <p>Website belajar mandiri dari nol hingga mampu membuat model 3D, sculpt karakter, memberi material, melakukan rigging, dan membuat animasi pendek. Belajar sedikit demi sedikit, praktikkan, lalu tandai progresmu.</p>
+ <div class="callout"><b>Prinsip belajar:</b> jangan hanya menonton tutorial. Setelah mengikuti contoh, ulangi latihan tanpa melihat tutorial dan simpan hasilnya.</div>
+</header>
+<main class="wrap">
+ <section class="auth-panel" id="authPanel">
+  <div>
+   <h3 id="authTitle">Simpan progres di cloud</h3>
+   <p class="muted" id="authMessage">Login dengan akun Google untuk menyinkronkan checklist dan catatan di semua perangkat.</p>
+   <div class="status" id="syncStatus" aria-live="polite">Belum login · Progres sementara tersimpan di browser ini.</div>
+  </div>
+  <div class="auth-actions">
+   <button id="googleLogin">Login dengan Google</button>
+   <div class="userline" id="userInfo" hidden>
+    <img class="avatar" id="userAvatar" alt="" />
+    <span id="userEmail"></span>
+    <button class="secondary" id="logout">Keluar</button>
+   </div>
+  </div>
+ </section>
+ <section class="stats">
+  <div class="stat"><strong id="percent">0%</strong><span class="muted">Progres seluruh materi</span></div>
+  <div class="stat"><strong id="completed">0/0</strong><span class="muted">Checklist selesai</span></div>
+  <div class="stat"><strong>16 minggu</strong><span class="muted">Rencana belajar awal</span></div>
+ </section>
+ <div class="progress"><span id="bar"></span></div>
+ <nav>
+  <a href="#mulai">Mulai</a><a href="#roadmap">Roadmap</a><a href="#materi">Materi</a><a href="#rutinitas">Rutinitas</a><a href="#tantangan">Tantangan</a><a href="#referensi">Referensi</a>
+ </nav>
+
+ <section id="mulai">
+  <h2>Mulai dari sini</h2>
+  <div class="grid">
+   <article class="card"><h3>1. Siapkan Blender</h3><p class="muted">Instal Blender versi stabil dari situs resminya. Buat folder khusus untuk file .blend, referensi, tekstur, dan hasil render.</p><a href="https://www.blender.org/download/" target="_blank" rel="noopener">Unduh Blender ↗</a></article>
+   <article class="card"><h3>2. Cara menggunakan website</h3><p class="muted">Pilih materi sesuai urutan, baca penjelasan, praktikkan tantangan, lalu centang hanya jika sudah bisa melakukannya sendiri. Progres tersimpan di browser perangkat ini.</p></article>
+  </div>
+  <div class="callout"><b>Target awal:</b> luangkan 60–90 menit sehari. Jika sedang sibuk, 20 menit praktik tetap lebih baik daripada berhenti total.</div>
+ </section>
+
+ <section id="roadmap">
+  <h2>Roadmap belajar 16 minggu</h2><p class="muted">Estimasi fleksibel. Lanjut ke tahap berikutnya setelah memahami dasar, bukan hanya karena minggu sudah berganti.</p>
+  <div class="grid">
+   <article class="card phase"><span class="tag">Minggu 1–2 · Pemula</span><h3>Fundamentals</h3><p>Kenali antarmuka, navigasi 3D, Object Mode, Edit Mode, transformasi, dan shortcut dasar.</p><b>Hasil:</b> meja, kursi, gelas, dan rumah sederhana.</article>
+   <article class="card phase"><span class="tag">Minggu 3–5 · Pemula</span><h3>3D Modeling</h3><p>Pelajari mesh, vertex-edge-face, extrude, inset, loop cut, bevel, topology, dan modifier.</p><b>Hasil:</b> peti, pedang fantasi, ruangan, atau robot low-poly.</article>
+   <article class="card phase"><span class="tag">Minggu 6–8 · Menengah</span><h3>Sculpting</h3><p>Kenali brush, symmetry, voxel remesh, anatomi dasar, proporsi, dan bentuk wajah.</p><b>Hasil:</b> kepala karakter stylized dan bust sederhana.</article>
+   <article class="card phase"><span class="tag">Minggu 9–10 · Menengah</span><h3>Material & Lighting</h3><p>Pelajari material, Principled BSDF, UV dasar, tekstur, pencahayaan, kamera, dan render.</p><b>Hasil:</b> model berwarna dengan render rapi.</article>
+   <article class="card phase"><span class="tag">Minggu 11–14 · Menengah</span><h3>Rigging & Animation</h3><p>Pelajari armature, parenting, automatic weights, weight painting, keyframe, Dope Sheet, dan Graph Editor.</p><b>Hasil:</b> karakter melambaikan tangan dan walk cycle sederhana.</article>
+   <article class="card phase"><span class="tag">Minggu 15–16 · Proyek</span><h3>Final Project</h3><p>Gabungkan karakter, material, rig, animasi, lingkungan, kamera, dan rendering.</p><b>Hasil:</b> video animasi 10–20 detik untuk portofolio.</article>
+  </div>
+ </section>
+
+ <section id="materi">
+  <h2>Materi dan checklist belajar</h2><p class="muted">Centang materi setelah kamu mempraktikkannya. Jangan mencentang hanya karena sudah menonton video.</p>
+  <div id="lessonGroups" class="grid"></div>
+ </section>
+
+
+ <section id="panduan-lengkap">
+  <h2>Penjelasan materi: apa yang harus dipahami?</h2>
+  <p class="muted">Gunakan bagian ini sebagai catatan belajar. Baca konsepnya, buka Blender, lalu kerjakan latihan kecil di akhir setiap pelajaran.</p>
+  <div class="grid">
+   <article class="card">
+    <span class="tag">Dasar 01</span><h3>Koordinat 3D dan transformasi</h3>
+    <p>Ruang 3D memiliki tiga sumbu: X (kiri–kanan), Y (depan–belakang), dan Z (atas–bawah). Transformasi mengubah posisi, rotasi, atau ukuran objek.</p>
+    <ul><li><b>G</b>: memindahkan objek; tekan X/Y/Z untuk mengunci sumbu.</li><li><b>R</b>: memutar objek; <b>S</b>: mengubah ukuran.</li><li>Angka setelah shortcut memasukkan nilai tepat, misalnya G lalu Z lalu 2.</li></ul>
+    <b>Latihan:</b> letakkan tiga kubus pada posisi berbeda dan buat satu kubus lebih tinggi dua unit.
+   </article>
+   <article class="card">
+    <span class="tag">Dasar 02</span><h3>Object Mode vs Edit Mode</h3>
+    <p>Object Mode mengatur objek sebagai satu kesatuan. Edit Mode mengubah geometri di dalam objek. Berpindah dengan Tab.</p>
+    <ul><li>Vertex adalah titik sudut mesh.</li><li>Edge adalah garis yang menghubungkan vertex.</li><li>Face adalah bidang yang dibatasi edge.</li><li>Gunakan 1, 2, 3 pada baris angka keyboard untuk mode seleksi vertex, edge, face (bukan numpad).</li></ul>
+    <b>Latihan:</b> ubah kubus menjadi bentuk kursi dengan mengedit face dan extrude.
+   </article>
+   <article class="card">
+    <span class="tag">Modeling 01</span><h3>Teknik membentuk mesh</h3>
+    <p>Modeling adalah membangun bentuk 3D dari vertex, edge, dan face. Mulailah dari bentuk sederhana lalu tambah detail seperlunya.</p>
+    <ul><li><b>Extrude (E):</b> menarik geometri untuk membuat bagian baru.</li><li><b>Inset (I):</b> membuat bidang lebih kecil di dalam face.</li><li><b>Loop Cut (Ctrl+R):</b> menambah edge loop.</li><li><b>Bevel (Ctrl+B):</b> membuat sudut tidak terlalu tajam.</li><li><b>Merge (M):</b> menggabungkan vertex.</li></ul>
+    <b>Latihan:</b> buat meja, gelas, dan peti tanpa mengikuti video langkah demi langkah.
+   </article>
+   <article class="card">
+    <span class="tag">Modeling 02</span><h3>Topology dan normals</h3>
+    <p>Topology adalah susunan vertex, edge, dan face. Topology yang rapi membantu model mudah diedit dan berubah bentuk saat animasi. Quad sering berguna untuk permukaan yang akan diberi Subdivision atau dideformasi, tetapi triangle dan ngon juga punya kegunaan.</p>
+    <ul><li>Periksa mesh dalam Wireframe/Overlays.</li><li>Hindari edge yang tidak perlu dan face berantakan.</li><li>Normals menentukan arah permukaan; gunakan Recalculate Outside bila arah face terbalik.</li></ul>
+    <b>Latihan:</b> buat model sederhana, tampilkan wireframe, dan rapikan edge yang tidak diperlukan.
+   </article>
+   <article class="card">
+    <span class="tag">Modeling 03</span><h3>Modifier</h3>
+    <p>Modifier mengubah hasil mesh secara prosedural sehingga kamu dapat mengatur bentuk tanpa mengedit semua geometri secara manual.</p>
+    <ul><li><b>Mirror:</b> membuat sisi simetris; siapkan origin dan clipping dengan benar.</li><li><b>Subdivision Surface:</b> menghaluskan permukaan; topology perlu dikendalikan.</li><li><b>Bevel:</b> memberi chamfer pada sudut.</li><li><b>Solidify:</b> memberi ketebalan pada permukaan.</li><li><b>Array:</b> menggandakan objek berulang.</li><li><b>Boolean:</b> memotong atau menggabungkan bentuk.</li></ul>
+    <b>Latihan:</b> buat meja simetris dengan Mirror dan pagar berulang dengan Array.
+   </article>
+   <article class="card">
+    <span class="tag">Sculpting 01</span><h3>Dasar digital sculpting</h3>
+    <p>Sculpting seperti memahat tanah liat digital. Fokus pertama adalah siluet, volume besar, dan proporsi; detail kecil dikerjakan belakangan.</p>
+    <ul><li><b>Draw/Clay Strips:</b> menambah volume.</li><li><b>Grab:</b> menggeser bentuk besar.</li><li><b>Smooth:</b> meratakan permukaan.</li><li><b>Crease:</b> membuat lekukan.</li><li><b>Inflate:</b> menambah volume lokal.</li><li>Atur Radius dan Strength; gunakan symmetry untuk latihan wajah.</li></ul>
+    <b>Latihan:</b> pahat kepala sederhana dari depan dan samping, mulai dari bentuk tengkorak dan rahang.
+   </article>
+   <article class="card">
+    <span class="tag">Sculpting 02</span><h3>Remesh, Dyntopo, dan anatomi</h3>
+    <p>Remesh membangun ulang distribusi geometri agar sculpt lebih merata. Dyntopo menambah/mengurangi detail geometri saat memahat. Keduanya punya konsekuensi pada topology dan performa.</p>
+    <ul><li>Mulai dengan bentuk besar, jangan langsung menambah detail.</li><li>Pelajari proporsi kepala: tengkorak, rahang, posisi mata, hidung, dan mulut.</li><li>Gunakan referensi tampak depan dan samping.</li><li>Jika model akan dianimasikan, pelajari retopology setelah sculpt.</li></ul>
+    <b>Latihan:</b> buat bust stylized sederhana dan bandingkan siluetnya dengan referensi.
+   </article>
+   <article class="card">
+    <span class="tag">Material 01</span><h3>Material dan shader</h3>
+    <p>Material menentukan bagaimana permukaan merespons cahaya. Principled BSDF adalah shader serbaguna untuk banyak material.</p>
+    <ul><li><b>Base Color:</b> warna dasar.</li><li><b>Roughness:</b> seberapa kasar atau mengilap permukaan.</li><li><b>Metallic:</b> karakter metal.</li><li>Perhatikan perbedaan material metal, plastik, kayu, dan kain.</li></ul>
+    <b>Latihan:</b> buat empat bola dengan material berbeda dan bandingkan tampilannya.
+   </article>
+   <article class="card">
+    <span class="tag">Material 02</span><h3>UV, lighting, dan rendering</h3>
+    <p>UV mapping membuka permukaan mesh menjadi bidang 2D agar tekstur bisa ditempatkan dengan benar. Lighting membentuk suasana dan membantu objek terbaca.</p>
+    <ul><li>Pelajari Mark Seam dan Unwrap.</li><li>Gunakan satu Key Light, Fill Light, dan Rim/Back Light sebagai latihan.</li><li>Atur focal length, komposisi, resolusi, dan format output.</li><li>Bedakan Eevee dan Cycles sesuai kebutuhan dan kemampuan komputer.</li></ul>
+    <b>Latihan:</b> render satu objek dengan pencahayaan studio sederhana.
+   </article>
+   <article class="card">
+    <span class="tag">Rigging 01</span><h3>Armature dan skinning</h3>
+    <p>Rig adalah kerangka kontrol untuk menggerakkan mesh. Bone ditempatkan mengikuti bagian tubuh lalu mesh dihubungkan melalui parenting dan weight.</p>
+    <ul><li>Pelajari bone, head, tail, parent, dan hierarchy.</li><li>Automatic Weights memberi bobot awal pada vertex.</li><li>Weight Painting memperbaiki bagian mesh yang tertarik salah.</li><li>Uji gerakan bahu, siku, pinggul, dan lutut.</li></ul>
+    <b>Latihan:</b> rig karakter sederhana atau gunakan karakter latihan yang sudah memiliki rig.
+   </article>
+   <article class="card">
+    <span class="tag">Animation 01</span><h3>Keyframe dan timing</h3>
+    <p>Animasi dibuat dengan menyimpan nilai objek pada frame tertentu. Blender menghitung perubahan di antara keyframe melalui interpolation.</p>
+    <ul><li>Atur Start/End Frame dan Frame Rate.</li><li>Insert Keyframe untuk posisi, rotasi, atau skala.</li><li>Dope Sheet mengatur waktu keyframe.</li><li>Graph Editor mengatur kurva gerakan dan easing.</li><li>Pelajari prinsip timing, spacing, anticipation, dan follow-through.</li></ul>
+    <b>Latihan:</b> animasikan bola jatuh dan memantul dengan pantulan yang makin rendah.
+   </article>
+   <article class="card">
+    <span class="tag">Animation 02</span><h3>Pose dan walk cycle</h3>
+    <p>Walk cycle adalah rangkaian pose berjalan yang diulang. Mulai dari pose kontak, down, passing, dan up. Perhatikan perpindahan berat badan dan ayunan tangan.</p>
+    <ul><li>Gunakan rig latihan yang sudah siap.</li><li>Buat pose utama sebelum menambah in-between.</li><li>Periksa kaki agar tidak meluncur di lantai.</li><li>Atur kurva di Graph Editor dan uji loop.</li></ul>
+    <b>Latihan:</b> buat karakter berjalan di tempat selama satu siklus yang mulus.
+   </article>
+  </div>
+ </section>
+
+ <section id="video-belajar">
+  <h2>Video YouTube dan sumber praktik</h2>
+  <p class="muted">Mulai dari video berbahasa Indonesia. Untuk sculpting dan walk cycle, beberapa materi terbaik yang ditemukan tersedia dalam bahasa Inggris; aktifkan subtitle otomatis jika diperlukan.</p>
+  <div class="grid">
+   <article class="card"><span class="tag">Pemula · Bahasa Indonesia</span><h3>Blender Tutorial untuk Pemula — karakter cangkir kopi</h3><p>Belajar navigasi, modeling, texturing, lighting, dan rendering melalui satu proyek sederhana.</p><a href="https://www.youtube.com/watch?v=jhy3MevrAic" target="_blank" rel="noopener">Tonton di YouTube ↗</a></article>
+   <article class="card"><span class="tag">Pemula · Bahasa Indonesia</span><h3>Tutorial Blender 3D untuk Pemula</h3><p>Pengenalan interface, shortcut, sumbu 3D, Object/Edit Mode, extrude, bevel, material, dan render.</p><a href="https://www.youtube.com/watch?v=s9oi3nilhvc" target="_blank" rel="noopener">Tonton di YouTube ↗</a></article>
+   <article class="card"><span class="tag">Sculpting · Inggris</span><h3>Sculpting for Complete Beginners — Ryan King Art</h3><p>Dasar Sculpt Mode, brush, radius/strength, symmetry, remesh, dan latihan sculpt.</p><a href="https://www.youtube.com/watch?v=Lxem4yMs5Dg" target="_blank" rel="noopener">Tonton di YouTube ↗</a></article>
+   <article class="card"><span class="tag">Sculpting · Resmi Blender</span><h3>Sculpting Fundamentals — Blender Studio</h3><p>Penjelasan tools dan brushes, symmetry, Dynamic Topology, dan Multiresolution.</p><a href="https://studio.blender.org/training/stylized-character-workflow/5d5e6141b01c790d39b7ed4e/" target="_blank" rel="noopener">Buka materi gratis ↗</a></article>
+   <article class="card"><span class="tag">Sculpting wajah · Inggris</span><h3>Sculpting a Stylized Face — Grant Abbitt</h3><p>Latihan membuat wajah stylized, menggunakan referensi, brush, remesh, dan mata.</p><a href="https://www.youtube.com/results?search_query=Grant+Abbitt+Sculpting+a+Stylized+Face+Blender" target="_blank" rel="noopener">Cari video di YouTube ↗</a></article>
+   <article class="card"><span class="tag">Animation · Inggris</span><h3>Easy Walk Cycle — Joey Carlino</h3><p>Belajar pose utama, kontrol rig, Graph Editor, looping, dan mengurangi foot sliding.</p><a href="https://www.classcentral.com/course/youtube-easy-walk-cycle-character-animation-with-blender-133446" target="_blank" rel="noopener">Buka panduan video ↗</a></article>
+   <article class="card"><span class="tag">Animation · Inggris</span><h3>Character Animation — MK Graphics</h3><p>Pose Mode, keyframe, interpolation, Graph Editor, dan walk cycle.</p><a href="https://www.classcentral.com/course/youtube-character-animation-blender-3-2-beginner-tutorial-133418" target="_blank" rel="noopener">Buka panduan video ↗</a></article>
+   <article class="card"><span class="tag">Referensi resmi</span><h3>Blender Manual</h3><p>Gunakan dokumentasi untuk mengecek fungsi tool sesuai versi Blender yang sedang digunakan.</p><a href="https://docs.blender.org/manual/en/latest/" target="_blank" rel="noopener">Buka dokumentasi ↗</a></article>
+  </div>
+ </section>
+
+ <section id="rutinitas">
+  <h2>Rutinitas belajar 90 menit</h2>
+  <div class="three">
+   <article class="card"><span class="tag">15 menit</span><h3>Pelajari konsep</h3><p class="muted">Baca materi atau tonton satu bagian tutorial. Catat fungsi tool dan shortcut.</p></article>
+   <article class="card"><span class="tag">25 menit</span><h3>Ikuti praktik</h3><p class="muted">Ulangi langkah tutorial pada Blender. Pahami alasan setiap langkah.</p></article>
+   <article class="card"><span class="tag">35 menit</span><h3>Latihan mandiri</h3><p class="muted">Buat objek serupa tanpa melihat tutorial. Coba variasi bentuk sendiri.</p></article>
+   <article class="card"><span class="tag">15 menit</span><h3>Evaluasi</h3><p class="muted">Periksa hasil, simpan file, ambil screenshot, dan tulis hal yang masih sulit.</p></article>
+  </div>
+  <h3 style="margin-top:20px">Contoh jadwal mingguan</h3>
+  <table><tr><th>Hari</th><th>Fokus</th></tr><tr><td>Senin</td><td>Materi baru dan catatan</td></tr><tr><td>Selasa</td><td>Latihan mengikuti tutorial</td></tr><tr><td>Rabu</td><td>Ulangi tanpa tutorial</td></tr><tr><td>Kamis</td><td>Pelajari teknik tambahan</td></tr><tr><td>Jumat</td><td>Tantangan kecil</td></tr><tr><td>Sabtu</td><td>Proyek mingguan</td></tr><tr><td>Minggu</td><td>Evaluasi, rapikan file, istirahat</td></tr></table>
+ </section>
+
+ <section id="tantangan">
+  <h2>Tantangan dan proyek</h2>
+  <div class="grid">
+   <article class="card"><span class="tag">Fundamental</span><h3>Meja dan kursi</h3><ul><li>Buat dari primitive mesh.</li><li>Atur skala dan posisi.</li><li>Gunakan bevel untuk sudut.</li><li>Beri material dan render.</li></ul></article>
+   <article class="card"><span class="tag">Modeling</span><h3>Peti harta karun</h3><ul><li>Buat badan dan tutup peti.</li><li>Tambahkan detail logam.</li><li>Rapikan topology.</li><li>Atur kamera produk.</li></ul></article>
+   <article class="card"><span class="tag">Sculpting</span><h3>Kepala karakter</h3><ul><li>Bentuk tengkorak dan rahang.</li><li>Tambahkan hidung, mata, mulut.</li><li>Periksa proporsi depan dan samping.</li><li>Haluskan permukaan.</li></ul></article>
+   <article class="card"><span class="tag">Animation</span><h3>Bouncing ball</h3><ul><li>Buat keyframe awal dan akhir.</li><li>Atur tinggi pantulan.</li><li>Atur timing dan easing.</li><li>Render animasi pendek.</li></ul></article>
+  </div>
+  <div class="callout"><b>Rubrik evaluasi proyek:</b> bentuk terbaca jelas, proporsi masuk akal, objek rapi, pencahayaan cukup, file tersimpan, dan kamu dapat menjelaskan cara membuatnya.</div>
+ </section>
+
+ <section id="referensi">
+  <h2>Referensi belajar</h2>
+  <div class="grid">
+   <article class="card"><h3>Dokumentasi resmi Blender</h3><p class="muted">Referensi tool, menu, dan fitur Blender.</p><a href="https://docs.blender.org/manual/en/latest/" target="_blank" rel="noopener">Buka Blender Manual ↗</a></article>
+   <article class="card"><h3>Blender Guru</h3><p class="muted">Tutorial pemula, modeling, material, dan render.</p><a href="https://www.youtube.com/@blenderguru" target="_blank" rel="noopener">Buka channel ↗</a></article>
+   <article class="card"><h3>Grant Abbitt</h3><p class="muted">Low-poly modeling dan karakter stylized.</p><a href="https://www.youtube.com/@grabbitt" target="_blank" rel="noopener">Buka channel ↗</a></article>
+   <article class="card"><h3>Blender Studio</h3><p class="muted">Film animasi, produksi, dan materi pembelajaran.</p><a href="https://studio.blender.org/" target="_blank" rel="noopener">Buka Blender Studio ↗</a></article>
+  </div>
+ </section>
+ <section class="panel" style="margin-top:30px">
+  <h3>Catatan belajar saya</h3>
+  <p class="muted">Catatan otomatis tetap tersimpan di browser ini saat kamu menekan Simpan. Untuk memasukkannya ke Google Keep, gunakan tombol salin di bawah, lalu tempelkan ke catatan baru di Keep.</p>
+  <textarea id="notes" rows="7" style="width:100%;background:#101810;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px" placeholder="Tanggal:
+Materi yang dipelajari:
+Hal yang sudah saya pahami:
+Bagian yang masih sulit:
+Latihan berikutnya:"></textarea>
+  <div class="note-actions">
+   <button id="saveNotes">Simpan di browser</button>
+   <button class="keep-button" id="copyKeep">Salin catatan & buka Google Keep</button>
+  </div>
+  <p id="saved" class="muted" aria-live="polite"></p>
+  <p class="muted" style="font-size:13px">Setelah Google Keep terbuka, buat catatan baru lalu tekan Ctrl+V (atau Paste di ponsel). Pastikan browser masuk ke akun Google yang ingin kamu gunakan.</p>
+  <button class="secondary" id="reset">Reset seluruh progres</button>
+ </section>
+</main>
+<footer>Blender Learning Hub · Belajar konsisten, praktik, evaluasi, ulangi.</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult,
+  onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const ALLOWED_EMAIL = "wahyouofficiall@gmail.com";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account", login_hint: ALLOWED_EMAIL });
+
+const groups = [
+ {title:"A. Fundamental & Interface",items:["Mengenal Viewport, Outliner, Properties, Timeline","Orbit, Pan, Zoom","Front, Side, Top, Camera View","Object Mode dan Edit Mode","Move (G), Rotate (R), Scale (S)","Tambah, duplikat, hapus, dan simpan objek"]},
+ {title:"B. Mesh & Modeling",items:["Memahami Vertex, Edge, Face","Extrude dan Inset","Loop Cut dan Bevel","Merge, Fill, Knife","Memahami topology: quad, triangle, ngon","Mirror dan Subdivision Modifier","Solidify, Array, Boolean Modifier","Membuat meja, kursi, peti, atau ruangan"]},
+ {title:"C. Sculpting",items:["Masuk Sculpt Mode dan atur brush","Draw, Clay Strips, Grab, Smooth","Crease, Inflate, Pinch","Symmetry dan remesh","Memahami proporsi kepala dan tubuh","Membuat sculpt kepala karakter"]},
+ {title:"D. Material, UV & Lighting",items:["Principled BSDF dan Base Color","Metallic dan Roughness","UV unwrap dasar","Memberi tekstur sederhana","Mengatur HDRI dan lampu area","Kamera, komposisi, dan render"]},
+ {title:"E. Rigging & Animation",items:["Memahami armature dan bone","Parent mesh ke armature","Automatic Weights","Weight Painting dasar","Keyframe dan Timeline","Dope Sheet dan Graph Editor","Membuat bouncing ball","Membuat walk cycle sederhana"]},
+ {title:"F. Final Project",items:["Menentukan desain karakter","Menyelesaikan model dan detail","Memberi material dan lighting","Membuat rig dan memperbaiki deformasi","Membuat animasi 10–20 detik","Render video dan susun portofolio"]}
+];
+
+const container = document.getElementById("lessonGroups");
+let state = JSON.parse(localStorage.getItem("blenderHubChecks") || "{}");
+let currentUser = null;
+let cloudReady = false;
+let saveTimer = null;
+let notesTimer = null;
+const notes = document.getElementById("notes");
+notes.value = localStorage.getItem("blenderHubNotes") || "";
+
+function setStatus(message) {
+  document.getElementById("syncStatus").textContent = message;
+}
+function getTotal() {
+  return groups.reduce((n, g) => n + g.items.length, 0);
+}
+function update() {
+  const total = getTotal();
+  const done = Object.values(state).filter(Boolean).length;
+  document.getElementById("percent").textContent = Math.round(done / total * 100) + "%";
+  document.getElementById("completed").textContent = done + "/" + total;
+  document.getElementById("bar").style.width = (done / total * 100) + "%";
+}
+function renderChecklist() {
+  container.innerHTML = "";
+  groups.forEach((g, gi) => {
+    const card = document.createElement("article");
+    card.className = "card checklist";
+    const title = document.createElement("h3");
+    title.textContent = g.title;
+    card.appendChild(title);
+    g.items.forEach((item, ii) => {
+      const key = gi + "-" + ii;
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      const span = document.createElement("span");
+      input.type = "checkbox";
+      input.checked = !!state[key];
+      span.textContent = item;
+      if (input.checked) label.classList.add("done");
+      input.addEventListener("change", () => {
+        state[key] = input.checked;
+        label.classList.toggle("done", input.checked);
+        persistLocal();
+        update();
+        scheduleCloudSave();
+      });
+      label.append(input, span);
+      card.appendChild(label);
+    });
+    container.appendChild(card);
+  });
+}
+function persistLocal() {
+  localStorage.setItem("blenderHubChecks", JSON.stringify(state));
+  localStorage.setItem("blenderHubNotes", notes.value);
+}
+function scheduleCloudSave() {
+  if (!currentUser || !cloudReady) return;
+  clearTimeout(saveTimer);
+  setStatus("Ada perubahan · menyimpan ke cloud…");
+  saveTimer = setTimeout(saveCloud, 650);
+}
+async function saveCloud() {
+  if (!currentUser || !cloudReady) return;
+  try {
+    const ref = doc(db, "users", currentUser.uid, "private", "learning");
+    await setDoc(ref, {
+      checks: state,
+      notes: notes.value,
+      updatedAt: serverTimestamp(),
+      appVersion: 3
+    }, { merge: true });
+    setStatus("Tersimpan di cloud · " + currentUser.email);
+    document.getElementById("saved").textContent = "Catatan dan progres berhasil disinkronkan.";
+  } catch (error) {
+    console.error(error);
+    setStatus("Gagal menyimpan ke cloud: " + error.message + " · data lokal tetap tersedia.");
+  }
+}
+async function loadCloud(user) {
+  const ref = doc(db, "users", user.uid, "private", "learning");
+  const snapshot = await getDoc(ref);
+  if (snapshot.exists()) {
+    const data = snapshot.data();
+    state = data.checks && typeof data.checks === "object" ? data.checks : {};
+    notes.value = typeof data.notes === "string" ? data.notes : "";
+    persistLocal();
+    renderChecklist();
+    update();
+    setStatus("Progres dan catatan dimuat dari cloud · " + user.email);
+  } else {
+    // First login: preserve browser progress and seed the cloud.
+    cloudReady = true;
+    persistLocal();
+    await saveCloud();
+    setStatus("Akun baru · progres dari browser ini disimpan ke cloud.");
+  }
+  cloudReady = true;
+}
+renderChecklist();
+update();
+
+document.getElementById("googleLogin").addEventListener("click", async () => {
+  try {
+    setStatus("Mengalihkan ke halaman login Google…");
+    await signInWithRedirect(auth, provider);
+  } catch (error) {
+    setStatus("Login gagal: " + error.message);
+  }
+});
+document.getElementById("logout").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    cloudReady = false;
+    setStatus("Keluar dari akun · perubahan baru hanya tersimpan di browser.");
+  } catch (error) {
+    setStatus("Gagal keluar: " + error.message);
+  }
+});
+document.getElementById("saveNotes").addEventListener("click", () => {
+  persistLocal();
+  scheduleCloudSave();
+  document.getElementById("saved").textContent = currentUser
+    ? "Catatan sedang disinkronkan ke cloud…"
+    : "Catatan tersimpan di browser. Login Google untuk menyinkronkan.";
+});
+notes.addEventListener("input", () => {
+  persistLocal();
+  if (currentUser && cloudReady) {
+    clearTimeout(notesTimer);
+    notesTimer = setTimeout(scheduleCloudSave, 900);
+  }
+});
+document.getElementById("copyKeep").addEventListener("click", async () => {
+  const text = notes.value.trim();
+  const status = document.getElementById("saved");
+  if (!text) { status.textContent = "Tulis catatan terlebih dahulu."; return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = "Catatan disalin. Google Keep dibuka; buat catatan baru lalu tempelkan.";
+    window.open("https://keep.google.com/", "_blank", "noopener");
+  } catch (error) {
+    notes.focus(); notes.select();
+    status.textContent = "Tekan Ctrl+C untuk menyalin, lalu buka Google Keep.";
+    window.open("https://keep.google.com/", "_blank", "noopener");
+  }
+});
+document.getElementById("reset").addEventListener("click", async () => {
+  if (!confirm("Yakin ingin menghapus SELURUH progres checklist dan catatan belajar? Tindakan ini juga akan menghapus data cloud akun yang sedang login.")) return;
+  state = {};
+  notes.value = "";
+  persistLocal();
+  renderChecklist();
+  update();
+  if (currentUser && cloudReady) {
+    await saveCloud();
+    document.getElementById("saved").textContent = "Seluruh progres dan catatan cloud telah direset.";
+  } else {
+    document.getElementById("saved").textContent = "Progres dan catatan browser telah direset.";
+  }
+});
+
+getRedirectResult(auth).catch(error => {
+  console.error(error);
+  setStatus("Hasil login tidak dapat diproses: " + error.message);
+});
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  cloudReady = false;
+  const loginButton = document.getElementById("googleLogin");
+  const userInfo = document.getElementById("userInfo");
+  if (!user) {
+    loginButton.hidden = false;
+    userInfo.hidden = true;
+    document.getElementById("authTitle").textContent = "Simpan progres di cloud";
+    document.getElementById("authMessage").textContent = "Login dengan Google untuk menyinkronkan checklist dan catatan di semua perangkat.";
+    setStatus("Belum login · progres sementara tersimpan di browser ini.");
+    return;
+  }
+  if ((user.email || "").toLowerCase() !== ALLOWED_EMAIL || !user.emailVerified) {
+    await signOut(auth);
+    setStatus("Akun tidak diizinkan atau email belum terverifikasi. Gunakan " + ALLOWED_EMAIL + ".");
+    alert("Website ini hanya diizinkan untuk akun terverifikasi " + ALLOWED_EMAIL + ".");
+    return;
+  }
+  loginButton.hidden = true;
+  userInfo.hidden = false;
+  document.getElementById("userEmail").textContent = user.email;
+  const avatar = document.getElementById("userAvatar");
+  if (user.photoURL) avatar.src = user.photoURL;
+  document.getElementById("authTitle").textContent = "Progres tersinkron";
+  document.getElementById("authMessage").textContent = "Login aktif. Checklist dan catatan akan disimpan ke akun cloud kamu.";
+  setStatus("Mengambil progres dari cloud…");
+  try {
+    await loadCloud(user);
+  } catch (error) {
+    console.error(error);
+    setStatus("Tidak dapat memuat cloud: " + error.message + " · periksa konfigurasi dan Firestore Rules.");
+  }
+});
+</script>
+</body></html>
